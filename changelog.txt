@@ -1,0 +1,12 @@
+# WaBot-Rust Changelog
+
+[+] Fitur View-Once / RVO (.rvo) untuk membuka dan menyimpan media foto, video, dan voice note (PTT).
+[+] In-Memory Message Store (lib/message_store.rs) dengan kapasitas 2000 pesan FIFO untuk mempertahankan mediaKey dan directPath media View-Once.
+[+] Protobuf Unwrapper & Downloader (lib/view_once.rs) dengan unwrap rekursif hingga 6 lapis (viewOnceMessage, viewOnceMessageV2, ephemeralMessage, documentWithCaptionMessage, dsb).
+[+] JID & LID Resolver (lib/jid.rs) dengan struktur SenderInfo dan ChatInfo untuk memisahkan phone number, PN JID, LID JID, user, dan format tag mention.
+[+] Dukungan auto-mention interaktif di WhatsApp pada pengiriman gambar, video, dan pesan teks via context_info.mentioned_jid.
+[+] Helper interpolasi $sender, ${sender}, $phone, dan ${phone} pada PluginContext (ctx.reply / ctx.format_text).
+[+] Fungsi pengiriman media video dan audio (send_video_bytes_with_mentions, send_audio_bytes) di lib/message.rs.
+[~] Dynamic Client Identity: Menggunakan profil Windows/Chrome saat pairing dan otomatis beralih ke Android 13 saat session registered agar server WhatsApp mengirim payload View-Once lengkap.
+[~] Perbaikan identitas pengirim pada sistem izin bot (config.is_owner) sehingga tidak lagi tertukar atau ditolak saat menggunakan identitas LID.
+[~] Penambahan display Sender (tag) dan Phone pada output command !ping.

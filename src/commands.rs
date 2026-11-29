@@ -2,9 +2,9 @@ use std::sync::Arc;
 use std::time::Instant;
 use crate::config::Config;
 use crate::lib::message::{send_reply, send_text};
+use crate::lib::{ChatInfo, MessageStore, SenderInfo};
 use crate::plugins::{PluginContext, PluginManager};
 use whatsapp_rust::Client;
-use whatsapp_rust::wacore_binary::Jid;
 use whatsapp_rust::waproto::whatsapp as wa;
 
 pub struct CommandRouter;
@@ -13,19 +13,22 @@ impl CommandRouter {
     pub async fn dispatch(
         client: &Arc<Client>,
         plugin_manager: &PluginManager,
-        chat_jid: Jid,
-        sender_jid: Jid,
+        chat: ChatInfo,
+        sender: SenderInfo,
         stanza_id: String,
         is_from_me: bool,
         text: &str,
         raw_message: &wa::Message,
         config: &Config,
         start_time: Instant,
+        message_store: Arc<MessageStore>,
     ) -> Result<(), anyhow::Error> {
         let trimmed = text.trim();
 
         if trimmed.starts_with('$') {
-            if !config.has_permission(&sender_jid.to_string(), is_from_me) {
+            if !config.has_permission(&sender.phone, is_from_me)
+                && !config.has_permission(&sender.user, is_from_me)
+            {
                 return Ok(());
             }
 
@@ -146,10 +149,10 @@ impl CommandRouter {
 
             send_reply(
                 client,
-                chat_jid,
+                chat.jid.clone(),
                 response,
                 stanza_id,
-                Some(sender_jid.to_string()),
+                Some(sender.jid.to_string()),
                 raw_message.clone(),
             )
             .await?;
@@ -167,7 +170,9 @@ impl CommandRouter {
             None => return Ok(()),
         };
 
-        if !config.has_permission(&sender_jid.to_string(), is_from_me) {
+        if !config.has_permission(&sender.phone, is_from_me)
+            && !config.has_permission(&sender.user, is_from_me)
+        {
             return Ok(());
         }
 
@@ -179,14 +184,20 @@ impl CommandRouter {
             return Ok(());
         }
 
+        let chat_jid = chat.jid.clone();
+        let sender_jid = sender.pn_jid.clone();
+
         let ctx = PluginContext {
             client: client.clone(),
-            chat_jid: chat_jid.clone(),
-            sender_jid: sender_jid.clone(),
+            chat: chat.clone(),
+            sender: sender.clone(),
             stanza_id,
             raw_message: raw_message.clone(),
             config: config.clone(),
             start_time,
+            message_store,
+            chat_jid,
+            sender_jid,
         };
 
         if command == "help" || command == "menu" {
@@ -204,7 +215,7 @@ impl CommandRouter {
                 ));
             }
             list.push_str("- $ <cmd> : Shell exec (owner only)");
-            send_text(client, chat_jid, list).await?;
+            send_text(client, chat.jid, list).await?;
             return Ok(());
         }
 

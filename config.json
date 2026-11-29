@@ -7,6 +7,8 @@
     "/"
   ],
   "mode": "self",
-  "owner_numbers": [],
+  "owner_numbers": [
+    ""
+  ],
   "db_path": "sessions/bot.db"
 }

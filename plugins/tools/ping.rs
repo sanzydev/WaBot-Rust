@@ -1,4 +1,3 @@
-use crate::lib::message::send_reply;
 use crate::plugins::{Plugin, PluginContext};
 use async_trait::async_trait;
 use sysinfo::{Pid, System};
@@ -51,12 +50,16 @@ impl Plugin for PingPlugin {
 
         let response = format!(
             "Pong!\n\
+            Sender      : {}\n\
+            Phone       : {}\n\
             Speed       : {} ms\n\
             CPU Clock   : {} MHz ({} cores)\n\
             Process RSS : {:.2} MB\n\
             System RAM  : {:.2} GB / {:.2} GB\n\
             Uptime      : {}h {}m {}s\n\
             Mode        : {}",
+            ctx.sender.tag,
+            ctx.sender.phone,
             latency_ms,
             cpu_clock,
             core_count,
@@ -73,15 +76,7 @@ impl Plugin for PingPlugin {
             }
         );
 
-        send_reply(
-            &ctx.client,
-            ctx.chat_jid.clone(),
-            response,
-            ctx.stanza_id.clone(),
-            Some(ctx.sender_jid.to_string()),
-            ctx.raw_message.clone(),
-        )
-        .await?;
+        ctx.reply(response).await?;
 
         Ok(())
     }
